@@ -107,23 +107,161 @@
         <!-- Main Home Screen Hero -->
         <section class="home-hero" aria-label="Featured Artwork">
             <div class="gallery-card home-hero-card in-view">
-                <video class="home-hero-video home-hero-img is-loaded" id="homeHeroVideo" autoplay muted playsinline preload="auto" aria-label="Featured Artwork Video"></video>
+                <video class="home-hero-video home-hero-img is-loaded" id="homeHeroVideo" autoplay muted playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-label="Featured Artwork Video"></video>
                 <script>
-                    (function() {
+                    // Hero video controller: picks the desktop/mobile file, starts playback as early as
+                    // possible and keeps retrying whenever the browser refuses or pauses autoplay
+                    // (Low Power Mode, background tabs, back/forward cache, slow or stalled loads).
+                    (function () {
                         var v = document.getElementById('homeHeroVideo');
-                        if (v) {
-                            var isMobile = window.matchMedia('(max-width: 768px)').matches;
-                            var src = isMobile ? '/assets/Hero_Video_Mobile_1080p.mp4' : '/assets/Hero_Video_Desktop_1200p.mp4';
-                            v.src = src;
+                        if (!v) return;
+                        var SOURCES = {
+                            desktop: { src: '/assets/Hero_Video_Desktop_1200p.mp4', poster: '/assets/Hero_Poster_Desktop.webp' },
+                            mobile: { src: '/assets/Hero_Video_Mobile_1080p.mp4', poster: '/assets/Hero_Poster_Mobile.webp' }
+                        };
+                        var mq = window.matchMedia('(max-width: 768px)');
+                        var mode = null, inView = true, transitioning = false, unlockArmed = false, stallTimer = 0, reloads = 0;
+
+                        v.muted = true;
+                        v.defaultMuted = true;
+                        v.playsInline = true;
+                        v.setAttribute('muted', '');
+
+                        function setSource() {
+                            var next = mq.matches ? 'mobile' : 'desktop';
+                            if (next === mode) return;
+                            mode = next;
+                            if (fallbackImg) { fallbackImg.src = SOURCES[mode].src; return; }
+                            v.poster = SOURCES[mode].poster;
+                            v.src = SOURCES[mode].src;
                             v.load();
-                            var p = v.play();
-                            if (p !== undefined) {
-                                p.catch(function() {
-                                    v.muted = true;
-                                    v.play().catch(function() {});
-                                });
-                            }
+                            tryPlay();
                         }
+
+                        function shouldPlay() {
+                            return !document.hidden && inView && !transitioning;
+                        }
+
+                        // Safari (every iPhone/iPad browser) plays an MP4 inside an <img> like an animated
+                        // image: muted, looping and without needing a tap, even in Low Power Mode, where
+                        // <video> autoplay is refused. Used only when the browser blocks the video.
+                        var appleWebKit = /Apple/.test(navigator.vendor || '');
+                        var fallbackImg = null;
+                        function useImageFallback() {
+                            if (fallbackImg || !v.parentNode) return;
+                            fallbackImg = document.createElement('img');
+                            fallbackImg.className = 'home-hero-video home-hero-img is-loaded';
+                            fallbackImg.alt = v.getAttribute('aria-label') || '';
+                            fallbackImg.decoding = 'async';
+                            fallbackImg.onerror = function () {
+                                // Not supported after all: keep the <video> and wait for a tap instead.
+                                if (fallbackImg && fallbackImg.parentNode) fallbackImg.parentNode.replaceChild(v, fallbackImg);
+                                fallbackImg = null;
+                                appleWebKit = false;
+                                armUnlock();
+                            };
+                            fallbackImg.src = SOURCES[mode].src;
+                            v.pause();
+                            v.parentNode.replaceChild(fallbackImg, v);
+                        }
+
+                        function tryPlay() {
+                            if (fallbackImg || !v.paused || !shouldPlay()) return;
+                            v.muted = true;
+                            var p;
+                            try { p = v.play(); } catch (e) { armUnlock(); return; }
+                            if (p && p.catch) p.catch(function (err) {
+                                // AbortError only means a newer load()/play() superseded this one.
+                                if (err && err.name === 'AbortError') return;
+                                if (appleWebKit && err && err.name === 'NotAllowedError') useImageFallback();
+                                else armUnlock();
+                            });
+                        }
+
+                        // Autoplay can be blocked (e.g. iOS Low Power Mode): start on the first interaction.
+                        function armUnlock() {
+                            if (unlockArmed) return;
+                            unlockArmed = true;
+                            var evts = ['pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel'];
+                            var unlock = function () {
+                                evts.forEach(function (n) { window.removeEventListener(n, unlock, true); });
+                                unlockArmed = false;
+                                tryPlay();
+                            };
+                            evts.forEach(function (n) { window.addEventListener(n, unlock, { capture: true, passive: true }); });
+                        }
+
+                        // Loop with a short fade through black.
+                        function replay() {
+                            if (transitioning) return;
+                            transitioning = true;
+                            v.classList.add('is-black');
+                            setTimeout(function () {
+                                try { v.currentTime = 0; } catch (e) {}
+                                transitioning = false;
+                                var done = function () {
+                                    v.removeEventListener('playing', done);
+                                    setTimeout(function () { v.classList.remove('is-black'); }, 250);
+                                };
+                                v.addEventListener('playing', done);
+                                tryPlay();
+                                // Never leave the hero blacked out if playback could not restart.
+                                setTimeout(function () { if (v.paused) v.classList.remove('is-black'); }, 1500);
+                            }, 600);
+                        }
+
+                        v.addEventListener('ended', replay);
+                        v.addEventListener('timeupdate', function () {
+                            if (v.duration && v.duration - v.currentTime < 0.25) replay();
+                        });
+
+                        // Retry as soon as there is enough data, and whenever playback stops unexpectedly.
+                        ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough'].forEach(function (n) {
+                            v.addEventListener(n, tryPlay);
+                        });
+                        v.addEventListener('pause', function () {
+                            if (!v.ended) setTimeout(tryPlay, 300);
+                        });
+
+                        // A stalled download: reload the file if it stays stuck.
+                        function watchStall() {
+                            clearTimeout(stallTimer);
+                            stallTimer = setTimeout(function () {
+                                if (v.readyState < 3 && shouldPlay() && reloads < 2) {
+                                    reloads++;
+                                    var t = v.currentTime;
+                                    v.load();
+                                    if (t) try { v.currentTime = t; } catch (e) {}
+                                    tryPlay();
+                                }
+                            }, 6000);
+                        }
+                        v.addEventListener('stalled', watchStall);
+                        v.addEventListener('waiting', watchStall);
+                        v.addEventListener('playing', function () { clearTimeout(stallTimer); });
+                        v.addEventListener('error', function () {
+                            if (reloads < 2) { reloads++; setTimeout(function () { v.load(); tryPlay(); }, 1000); }
+                        });
+
+                        // Resume after tab switches, back/forward navigation and scrolling back up.
+                        document.addEventListener('visibilitychange', tryPlay);
+                        window.addEventListener('pageshow', tryPlay);
+                        window.addEventListener('focus', tryPlay);
+                        // <main> fades in from opacity 0; some phones won't start a video until it is visible.
+                        var mainEl = v.closest('main');
+                        if (mainEl) mainEl.addEventListener('animationend', tryPlay);
+                        if ('IntersectionObserver' in window) {
+                            new IntersectionObserver(function (entries) {
+                                inView = entries[0].isIntersecting;
+                                if (inView) tryPlay();
+                            }).observe(v);
+                        }
+                        // Safety net for anything the events above miss.
+                        setInterval(tryPlay, 2000);
+
+                        if (mq.addEventListener) mq.addEventListener('change', setSource);
+                        else if (mq.addListener) mq.addListener(setSource);
+                        setSource();
                     })();
                 </script>
             </div>
@@ -236,89 +374,7 @@
             window.addEventListener('load', jumpToArtworksInstant);
         }
 
-        // Dynamic Hero Video Loading (Zero Extra Bandwidth) + Loop with Black Transition
         document.addEventListener('DOMContentLoaded', () => {
-            const heroVideo = document.getElementById('homeHeroVideo');
-            if (heroVideo) {
-                heroVideo.muted = true;
-                heroVideo.defaultMuted = true;
-                heroVideo.playsInline = true;
-
-                // Match media for mobile breakpoint (max-width: 768px)
-                const mobileQuery = window.matchMedia('(max-width: 768px)');
-                let currentMode = null;
-
-                const setVideoSource = () => {
-                    const isMobile = mobileQuery.matches;
-                    const targetMode = isMobile ? 'mobile' : 'desktop';
-                    if (currentMode === targetMode) return;
-                    currentMode = targetMode;
-
-                    const targetSrc = isMobile
-                        ? '/assets/Hero_Video_Mobile_1080p.mp4'
-                        : '/assets/Hero_Video_Desktop_1200p.mp4';
-
-                    if (!heroVideo.src || !heroVideo.src.endsWith(targetSrc)) {
-                        heroVideo.src = targetSrc;
-                        heroVideo.load();
-                    }
-                    const p = heroVideo.play();
-                    if (p !== undefined) {
-                        p.catch(() => {
-                            heroVideo.muted = true;
-                            heroVideo.play().catch(() => {});
-                        });
-                    }
-                };
-
-                // Load initial single video
-                setVideoSource();
-
-                // Switch if viewport crosses breakpoint (e.g. tablet rotation or browser resizing)
-                mobileQuery.addEventListener('change', setVideoSource);
-
-                let isTransitioning = false;
-
-                const replayWithBlack = () => {
-                    if (isTransitioning) return;
-                    isTransitioning = true;
-
-                    // Smooth fade to black
-                    heroVideo.classList.add('is-black');
-
-                    setTimeout(() => {
-                        heroVideo.currentTime = 0;
-                        const playPromise = heroVideo.play();
-                        const handlePlaying = () => {
-                            heroVideo.removeEventListener('playing', handlePlaying);
-                            // Hold pure black briefly, then fade back in
-                            setTimeout(() => {
-                                heroVideo.classList.remove('is-black');
-                                isTransitioning = false;
-                            }, 250);
-                        };
-
-                        heroVideo.addEventListener('playing', handlePlaying);
-
-                        if (playPromise !== undefined) {
-                            playPromise.catch(() => {
-                                heroVideo.classList.remove('is-black');
-                                isTransitioning = false;
-                            });
-                        }
-                    }, 600); // 600ms fade to black
-                };
-
-                heroVideo.addEventListener('ended', replayWithBlack);
-
-                // Near end trigger (prevents freeze on final frame on certain browsers)
-                heroVideo.addEventListener('timeupdate', () => {
-                    if (heroVideo.duration && (heroVideo.duration - heroVideo.currentTime < 0.25)) {
-                        replayWithBlack();
-                    }
-                });
-            }
-
             const cards = document.querySelectorAll('.gallery-card');
 
             // Scroll Entrance Observer
