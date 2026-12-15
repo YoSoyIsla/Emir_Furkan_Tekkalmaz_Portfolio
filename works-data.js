@@ -534,3 +534,45 @@ export function artistJsonLd() {
 if (typeof window !== 'undefined') {
     window.WORKS_DATA = WORKS;
 }
+
+// ---------------------------------------------------------------------------
+// Home page hero
+// ---------------------------------------------------------------------------
+
+/**
+ * Which hero the home page shows:
+ *   'video'    - the looping hero video (index.html)
+ *   'featured' - a crossfading slideshow of HERO_FEATURED works
+ *   'parallax' - a layered painting that moves in depth, with the title between the layers (HERO_PARALLAX)
+ * Override per build with the HERO_MODE environment variable, or preview in dev with /?hero=featured or /?hero=parallax.
+ */
+export const HERO_MODE = 'video';
+
+/** Works shown by the 'featured' hero. Wide paintings for desktop, portrait ones for phones (no heavy cropping). */
+export const HERO_FEATURED = {
+    desktop: ['rhythm_ix', 'manege', 'flow', 'istanbul_state_symphony_orchestra', 'ophelia'],
+    mobile: ['rakkase', 'ophelia_no2', 'forty_figures_on_a_canvas', 'giselle_no2'],
+};
+
+/**
+ * Parallax hero (HERO_MODE = 'parallax'): depth layers stacked back -> front, with the title placed
+ * between them. `depth` 0 = far (barely moves), 1 = near (moves most).
+ * Sources: hero-layers/*.png (transparent cut-outs). Run `npm run hero-layers` after changing them;
+ * that writes public/hero/layer-<i>-<width>.webp.
+ * The current cut-outs were extracted from the Instagram reel of the layered painting being assembled
+ * (720p video, so they are soft); replace them with proper scans of each panel for full quality.
+ * The painted sky panel is left out on purpose: the page background colour shows behind the panels.
+ */
+export const HERO_PARALLAX = {
+    title: { kicker: 'Artworks of', name: 'Emir Furkan Tekkalmaz' },
+    /** Layer index the title sits just above (later layers pass in front of it). Use the last index to keep it fully in front. */
+    titleAfterLayer: 1,
+    layers: [
+        { file: 'hero-layers/layer-1.png', depth: 0.16, alt: '' }, // mountains and ruined arcade
+        { file: 'hero-layers/layer-2.png', depth: 0.3, alt: '' }, // columns and rocks on the right
+        { file: 'hero-layers/layer-3.png', depth: 0.48, alt: '' }, // tree on the left
+        { file: 'hero-layers/layer-4.png', depth: 0.58, alt: '' }, // trees on the right
+        { file: 'hero-layers/layer-5.png', depth: 0.78, alt: '' }, // front tree and undergrowth
+        { file: 'hero-layers/layer-6.png', depth: 1, alt: '' }, // dancers
+    ],
+};
