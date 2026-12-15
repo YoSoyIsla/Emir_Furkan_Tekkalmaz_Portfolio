@@ -791,6 +791,338 @@ hr {
     opacity: 0 !important;
 }
 
+/* --- Featured-works hero (HERO_MODE = 'featured'): crossfading paintings --- */
+.hero-featured .hero-slide {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    opacity: 0;
+    visibility: hidden;
+    cursor: pointer;
+    text-decoration: none;
+    transition: opacity 1.4s var(--zoom-easing), visibility 0s linear 1.4s;
+}
+
+.hero-featured .hero-slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    z-index: 1;
+    transition: opacity 1.4s var(--zoom-easing), visibility 0s;
+}
+
+.hero-featured .hero-slide-media {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transform: scale(1.001);
+    transform-origin: 50% 45%;
+    transition: transform 1.4s var(--zoom-easing);
+    will-change: transform;
+}
+
+/* Very slow push-in while a painting is on screen */
+.hero-featured .hero-slide.is-active .hero-slide-media {
+    transform: scale(1.05);
+    transition: transform calc(var(--hero-slide-ms) + 1.4s) linear;
+}
+
+.hero-featured .hero-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 1;
+    cursor: pointer !important;
+}
+
+.hero-featured .hero-slide-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 4rem 1.4rem 1.3rem 1.4rem;
+    padding-right: 9rem;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 100%);
+    color: #FAF9F6;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.6s ease, transform 0.6s var(--zoom-easing);
+}
+
+.hero-featured .hero-slide.is-active .hero-slide-caption {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.5s;
+}
+
+.hero-featured .hero-slide-caption .project-title {
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: #FAF9F6;
+}
+
+.hero-featured .hero-slide-caption .project-info {
+    font-family: var(--font-serif);
+    font-size: 0.85rem;
+    color: rgba(250, 249, 246, 0.85);
+}
+
+/* Progress lines (one per painting) */
+.hero-featured .hero-dots {
+    position: absolute;
+    right: 1.2rem;
+    bottom: 1.3rem;
+    z-index: 3;
+    display: flex;
+    gap: 6px;
+}
+
+.hero-featured .hero-dot {
+    position: relative;
+    width: 26px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.hero-featured .hero-dot span,
+.hero-featured .hero-dot::after {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    border-radius: 1px;
+}
+
+.hero-featured .hero-dot span {
+    display: block;
+    background: rgba(250, 249, 246, 0.35);
+}
+
+.hero-featured .hero-dot::after {
+    content: '';
+    background: #FAF9F6;
+    transform: scaleX(0);
+    transform-origin: left center;
+}
+
+.hero-featured .hero-dot.is-active::after {
+    animation: heroProgress var(--hero-slide-ms) linear forwards;
+}
+
+.hero-featured.is-paused .hero-dot.is-active::after {
+    animation-play-state: paused;
+}
+
+.hero-featured .hero-dot:focus-visible {
+    outline: 1px solid #FAF9F6;
+    outline-offset: 2px;
+}
+
+@keyframes heroProgress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+/* --- Layered-painting parallax hero (HERO_MODE = 'parallax') --- */
+/* Spacing: the hero uses the page's standard gap under the navbar (same as About/Contact) and the
+   standard .home-hero height, which also leaves the gap below it visible on the first screen. */
+
+/* No painted sky: the website's own background colour shows behind the panels (follows light/dark). */
+.home-hero.hero-parallax .hero-depth {
+    background-color: var(--bg-color) !important;
+    cursor: default !important;
+    isolation: isolate;
+    transition: background-color 0s;
+}
+
+.hero-parallax .hero-depth-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.hero-parallax .hero-layer {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transform: scale(1.08);
+    transform-origin: 50% 55%;
+    will-change: transform;
+    opacity: 0;
+    transition: opacity 1.2s var(--zoom-easing);
+    /* Panels follow the title, back to front (the script adds .is-ready once the name has been read) */
+    transition: opacity 1.4s var(--zoom-easing);
+    transition-delay: calc(var(--i, 0) * 0.22s);
+    pointer-events: none;
+}
+
+.hero-parallax.is-ready .hero-layer {
+    opacity: 1;
+}
+
+.hero-parallax .hero-layer img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 45%;
+    opacity: 1;
+    border-radius: 0;
+    -webkit-user-drag: none;
+    user-select: none;
+}
+
+.hero-parallax .hero-title {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    /* Optical centre: sit a little above the true middle so the title reads as centred */
+    padding: 0 var(--outer-margin, 1.5rem) 10vh;
+    padding-bottom: 10dvh;
+    text-align: center;
+    color: var(--text-primary);
+    font-family: var(--font-serif);
+    pointer-events: none;
+    text-shadow:
+        0 0 28px color-mix(in srgb, var(--bg-color) 85%, transparent),
+        0 0 6px color-mix(in srgb, var(--bg-color) 70%, transparent);
+}
+
+/* Soft glow in the page colour behind the words so they stay legible over the painting */
+.hero-parallax .hero-title::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(1100px, 92%);
+    height: min(420px, 55%);
+    transform: translate(-50%, -50%);
+    background: radial-gradient(ellipse at center,
+        color-mix(in srgb, var(--bg-color) 55%, transparent) 0%,
+        color-mix(in srgb, var(--bg-color) 28%, transparent) 45%,
+        transparent 72%);
+    z-index: -1;
+    animation: heroTitleIn 0.9s var(--zoom-easing) 0.15s both;
+}
+
+.hero-parallax .hero-kicker {
+    font-size: clamp(0.8rem, 0.55rem + 0.6vw, 1.15rem);
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    font-weight: 400;
+    /* Reveal order: "Artworks of" (0.15s, then held alone so it can be read) -> "Emir Furkan Tekkalmaz"
+       as one (1.8s) -> the painting and the navbar (from 3.8s, see the hero script) */
+    animation: heroTitleIn 0.9s var(--zoom-easing) 0.15s both;
+}
+
+.hero-parallax .hero-name {
+    /* Two lines ("Emir Furkan / Tekkalmaz") so the name fits the clearing between the painted trees */
+    max-width: 6.2em;
+    font-size: clamp(2.3rem, 0.9rem + 3.9vw, 5.2rem);
+    line-height: 1.02;
+    font-weight: 400;
+    letter-spacing: 0.005em;
+}
+
+/* The whole name appears at once (set a per-word delay with --w to reveal it word by word instead) */
+.hero-parallax .hero-word {
+    animation: heroTitleIn 1.1s var(--zoom-easing) 1.8s both;
+}
+
+@keyframes heroTitleIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Home page with the parallax hero: the whole navbar is hidden during the intro (title, then painting)
+   and fades in afterwards, or as soon as the visitor interacts. Classes are set in <head> and removed
+   by the hero script; reduced-motion visitors never get them. */
+/* Opacity only, no slide: moving the bar made the 1.5px hamburger lines land between pixels on every
+   frame, so they looked like they were changing weight. */
+html.has-hero-intro header.pinned_top {
+    transition: opacity 0.8s var(--zoom-easing), visibility 0s linear 0s,
+        background-color 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    /* Stay on one compositing layer before, during and after the fade, so nothing re-rasterises. */
+    will-change: opacity;
+}
+
+html.hero-intro header.pinned_top {
+    opacity: 0;
+    visibility: hidden;
+    transition: none;
+}
+
+/* No dark vignette: the hero sits on the page's own background colour */
+.hero-parallax .hero-depth-vignette {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .hero-parallax .hero-title {
+        padding-bottom: 8vh;
+        padding-bottom: 8dvh;
+    }
+
+    .hero-parallax .hero-name {
+        font-size: clamp(2.2rem, 11vw, 3.4rem);
+        max-width: 9em;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-parallax .hero-layer {
+        transition: none;
+    }
+
+    .hero-parallax .hero-kicker,
+    .hero-parallax .hero-word,
+    .hero-parallax .hero-title::before {
+        animation: none;
+    }
+}
+
+/* Each screen size gets its own set of paintings (wide on desktop, portrait on phones) */
+@media (min-width: 769px) {
+    .hero-featured [data-set="mobile"] { display: none !important; }
+}
+
+@media (max-width: 768px) {
+    .hero-featured [data-set="desktop"] { display: none !important; }
+
+    .hero-featured .hero-slide-caption {
+        padding: 3.5rem 1rem 3rem 1rem;
+    }
+
+    .hero-featured .hero-dots {
+        left: 1rem;
+        right: auto;
+        bottom: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-featured .hero-slide.is-active .hero-slide-media {
+        transform: none;
+    }
+}
+
 #artworks {
     scroll-margin-top: var(--header-height);
 }
@@ -1181,6 +1513,22 @@ body.single-work-body {
     justify-content: flex-end;
 }
 
+/* Tablet & desktop: keep the painting clear of the fixed side arrows. The artwork area leaves room for
+   the arrow (its font size is its width) plus a 20px gap on both sides, so a tall painting on a narrow
+   tablet can no longer grow underneath them. */
+@media (min-width: 769px) {
+    .single-work-main {
+        padding-left: calc(var(--outer-margin) + var(--work-nav-arrow-size, 2.75rem) + 1.25rem);
+        padding-right: calc(var(--outer-margin) + var(--work-nav-arrow-size, 2.75rem) + 1.25rem);
+    }
+
+    /* Centre the painting + caption vertically in the space below the navbar (same idea as on phones),
+       so on tall tablets it sits level with the side arrows instead of at the top of the screen. */
+    .single-work-wrapper {
+        justify-content: center;
+    }
+}
+
 /* Two-line Metadata Directly Beneath and Left-Aligned to the Painting */
 .single-work-meta-container {
     width: 100%;
@@ -1239,6 +1587,10 @@ body.single-work-body {
         right: 0 !important;
         width: 100% !important;
         height: auto !important;
+        /* The site-wide "main { min-height: 100vh }" would stretch this past the bottom navigator,
+           pushing the centred artwork 44px too low. */
+        min-height: 0 !important;
+        max-height: none !important;
         margin: 0 !important;
         padding: 0 1.25rem !important;
         display: flex !important;
@@ -1262,18 +1614,15 @@ body.single-work-body {
         padding: 0 !important;
     }
 
-    /* Portrait / Tall Artworks (aspect-ratio < 1.0): Maintain protected top padding and bottom clearance above nav */
-    .single-work-wrapper.is-portrait {
-        justify-content: flex-start !important;
-        padding-top: clamp(1.75rem, 5vh, 3.25rem) !important;
-        padding-bottom: 2rem !important;
-    }
-
-    /* Landscape / Wide Artworks (aspect-ratio >= 1.0): True optical center with upward bias */
+    /* Every artwork (portrait or landscape): the painting + caption block is centred vertically between
+       the navbar and the fixed bottom navigator, at least 20px from each (same as the side margins).
+       The script sizes the painting to fit that space (computeMobileCardSize in work.html). */
+    .single-work-wrapper,
+    .single-work-wrapper.is-portrait,
     .single-work-wrapper.is-landscape {
         justify-content: center !important;
-        padding-top: 0 !important;
-        padding-bottom: clamp(6.5rem, 16vh, 10.5rem) !important;
+        padding-top: 1.25rem !important;
+        padding-bottom: 1.25rem !important;
     }
 
     /* 2-Row CSS Grid Stage: Row 1 = dynamic image space, Row 2 = protected auto footprint */
@@ -2029,30 +2378,42 @@ p.inquiries-text,
     width: 100%;
     height: 1.5px;
     background-color: var(--text-primary);
-    border-radius: 1px;
     transform-origin: 50% 50%;
     -webkit-transform-origin: 50% 50%;
     transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.3s cubic-bezier(0.25, 1, 0.5, 1);
     pointer-events: none;
     will-change: transform;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
     -webkit-font-smoothing: antialiased;
 }
 
+/* translate3d keeps each line on its own GPU layer for the whole animation, so it is drawn once and
+   moved/rotated as a bitmap instead of being re-drawn (and re-antialiased) on every frame. */
 .hamburger-btn span:nth-child(1) {
-    transform: translateY(-4px) rotate(0deg);
+    transform: translate3d(0, -4px, 0) rotate(0deg);
 }
 
 .hamburger-btn span:nth-child(2) {
-    transform: translateY(4px) rotate(0deg);
+    transform: translate3d(0, 4px, 0) rotate(0deg);
 }
 
 /* Two-line fluid cross transition: unified translation & rotation */
 .hamburger-btn.open span:nth-child(1) {
-    transform: translateY(0) rotate(45deg);
+    transform: translate3d(0, 0, 0) rotate(45deg);
 }
 
 .hamburger-btn.open span:nth-child(2) {
-    transform: translateY(0) rotate(-45deg);
+    transform: translate3d(0, 0, 0) rotate(-45deg);
+}
+
+/* Keep the button on whole pixels: the navbar row was as tall as the logo text (22.64px), which put
+   the button at y = 13.98px and smeared both 1.5px lines across an extra row of pixels. A whole-pixel
+   row height centres it at exactly 14px. */
+@media (max-width: 768px) {
+    header.pinned_top .container_width > [grid-row] {
+        height: 24px;
+    }
 }
 
 /* --- Slide-Down Top Menu Drawer --- */

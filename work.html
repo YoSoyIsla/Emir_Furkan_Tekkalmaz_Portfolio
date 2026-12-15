@@ -247,34 +247,18 @@
             const metaH = metaContainer && metaContainer.offsetHeight > 0 ? metaContainer.offsetHeight : 52;
             const metaGap = 10;
 
+            // Same rule for every artwork: the painting + caption block is centred (by CSS) between the
+            // navbar and the bottom navigator, keeping at least 20px from each - like the side margins.
+            const verticalBuffer = 40; // 20px under the navbar + 20px above the bottom navigator
+            const maxH = Math.max(100, vh - navTopH - navBottomH - verticalBuffer - metaH - metaGap);
+
             let w, h;
-
-            if (isLandscape) {
-                // Landscape / Wide: Available vertical space between navbars with subtle optical balance
-                const opticalPadding = Math.round(vh * 0.04) + 24;
-                const maxLandscapeH = Math.max(100, vh - navTopH - navBottomH - opticalPadding - metaH - metaGap);
-
-                if (availW / ar <= maxLandscapeH) {
-                    w = Math.floor(availW);
-                    h = Math.floor(availW / ar);
-                } else {
-                    h = Math.floor(maxLandscapeH);
-                    w = Math.floor(maxLandscapeH * ar);
-                }
+            if (availW / ar <= maxH) {
+                w = Math.floor(availW);
+                h = Math.floor(availW / ar);
             } else {
-                // Portrait / Tall: Protected top offset and ample clearance above bottom controls
-                const topPadding = Math.min(60, Math.max(32, Math.round(vh * 0.055)));
-                const bottomPadding = 32;
-                const availH = vh - navTopH - navBottomH - topPadding - bottomPadding;
-                const maxPortraitH = Math.max(100, availH - metaH - metaGap);
-
-                if (maxPortraitH * ar <= availW) {
-                    h = Math.floor(maxPortraitH);
-                    w = Math.floor(maxPortraitH * ar);
-                } else {
-                    w = Math.floor(availW);
-                    h = Math.floor(availW / ar);
-                }
+                h = Math.floor(maxH);
+                w = Math.floor(maxH * ar);
             }
             return { w, h, isLandscape };
         }

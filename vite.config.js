@@ -8,6 +8,8 @@ import {
   renderWorkPage,
   renderSitemap,
   workIdFromUrl,
+  resolveHeroMode,
+  applyHero,
 } from './scripts/site-render.mjs';
 
 const workIds = new Set(WORKS.map((w) => w.id));
@@ -50,7 +52,7 @@ export default defineConfig({
         handler(html, ctx) {
           const file = ctx.filename.replace(/\\/g, '/');
           if (file.endsWith('/index.html')) {
-            return html
+            return applyHero(html, resolveHeroMode(ctx.originalUrl))
               .replace('<!--ARTWORK_GALLERY-->', renderGallery())
               .replace('<!--HOME_JSONLD-->', renderHomeJsonLd());
           }
